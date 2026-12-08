@@ -550,42 +550,65 @@ def grafik_ciz_vegalite(seri, ma_seri, tema):
     }
     st.vega_lite_chart(spec, use_container_width=True)
 
-def tablo_secilebilir_goster(kayit_listesi, pazar, tablo_key):
+def tablo_goster_ve_isaretle(kayit_listesi, pazar, aktif_kod, tablo_key):
     if not kayit_listesi:
         st.write("Bu listede hisse bulunamadı.")
         return
 
     ozel_kume = set(st.session_state.ozel_liste.get(pazar, []))
     df = pd.DataFrame(kayit_listesi).copy()
-    df["⭐"] = df["Hisse"].apply(lambda h: "⭐" if h in ozel_kume else "")
+    df["📈"] = df["Hisse"].apply(lambda h: h == aktif_kod)
+    df["⭐"] = df["Hisse"].apply(lambda h: h in ozel_kume)
 
-    sutunlar = ["⭐", "Hisse", "Anlik", "Degisim", "RSI", "MA20", "Onceki", "Yuksek", "Dusuk", "Hacim", "Yon"]
+    sutunlar = ["📈", "⭐", "Hisse", "Anlik", "Degisim", "RSI", "MA20", "Onceki", "Yuksek", "Dusuk", "Hacim", "Yon"]
     df_goster = df[sutunlar]
 
-    event = st.dataframe(
+    duzenlenen = st.data_editor(
         df_goster,
         key=tablo_key,
         use_container_width=True,
         hide_index=True,
-        on_select="rerun",
-        selection_mode="single-row",
+        disabled=["Hisse", "Anlik", "Degisim", "RSI", "MA20", "Onceki", "Yuksek", "Dusuk", "Hacim", "Yon"],
         column_config={
-            "⭐": st.column_config.TextColumn("⭐", width="small"),
+            "📈": st.column_config.CheckboxColumn("📈", help="Grafiğini açmak için işaretleyin", width="small"),
+            "⭐": st.column_config.CheckboxColumn("⭐", help="Özel listeye ekle/çıkar", width="small"),
             "Degisim": st.column_config.NumberColumn("Değişim %", format="%.2f%%"),
             "RSI": st.column_config.NumberColumn("RSI(14)", format="%.1f"),
             "MA20": st.column_config.NumberColumn("MA20", format="%.2f"),
         }
     )
 
-    secili_satirlar = event.selection.rows if (event and hasattr(event, "selection") and event.selection) else []
-    if secili_satirlar:
-        idx = secili_satirlar[0]
-        if 0 <= idx < len(df_goster):
-            secilen_kod = str(df_goster.iloc[idx]["Hisse"]).strip().upper()
-            if secilen_kod and secilen_kod != st.session_state.grafik_secili.get(pazar, ""):
-                st.session_state.grafik_secili[pazar] = secilen_kod
-                duruma_gore_url_guncelle()
-                st.rerun()
+    degisti = False
+
+    # Grafik tik kontrolü
+    grafik_isaretliler = duzenlenen[duzenlenen["📈"] == True]["Hisse"].tolist()
+    yeni_grafik_kod = None
+    for h in grafik_isaretliler:
+        if h != aktif_kod:
+            yeni_grafik_kod = h
+            break
+
+    if yeni_grafik_kod:
+        st.session_state.grafik_secili[pazar] = yeni_grafik_kod
+        degisti = True
+
+    # Özel liste (yıldız) tik kontrolü
+    secili_olanlar = set(duzenlenen[duzenlenen["⭐"] == True]["Hisse"].tolist())
+    tablodaki_tum_hisseler = set(duzenlenen["Hisse"].tolist())
+
+    mevcut_ozel = list(st.session_state.ozel_liste.get(pazar, []))
+    for h in tablodaki_tum_hisseler:
+        if h in secili_olanlar and h not in mevcut_ozel:
+            mevcut_ozel.append(h)
+            degisti = True
+        elif h not in secili_olanlar and h in mevcut_ozel:
+            mevcut_ozel.remove(h)
+            degisti = True
+
+    if degisti:
+        st.session_state.ozel_liste[pazar] = mevcut_ozel
+        duruma_gore_url_guncelle()
+        st.rerun()
 
 # --- ÜST BAŞLIK, TEMA & EXCEL ---
 col_baslik, col_tema, col_excel = st.columns([2.2, 1.3, 1.1])
@@ -708,28 +731,17 @@ def canli_panel():
         kayitli_hisse = st.session_state.grafik_secili.get(pazar, "")
         aktif_kod = kayitli_hisse if kayitli_hisse in secenekler else secenekler[0]
 
-        c_graf1, c_graf2, c_graf3 = st.columns([2.0, 1.5, 1.1])
+        c_graf1, c_graf2 = st.columns([2.2, 1.8])
         with c_graf1:
             st.markdown("##### 📊 Teknik Grafik & İndikatörler (Fiyat vs MA20)")
         with c_graf2:
             grafik_arama = st.text_input(
                 "Grafik Hisse Kodu",
                 value="",
-                placeholder="Grafik için hisse kodu yazın...",
+                placeholder="Grafik için hisse kodu yazın (Örn: NVDA)...",
                 label_visibility="collapsed",
                 key=f"grafik_arama_kutu_{pazar}"
             ).strip().upper().replace(".IS", "")
-        with c_graf3:
-            ozel_mevcut = st.session_state.ozel_liste.get(pazar, [])
-            isaretli_mi = aktif_kod in ozel_mevcut
-            btn_etiket = f"⭐ {aktif_kod} Çıkar" if isaretli_mi else f"☆ {aktif_kod} Özel Liste"
-            if st.button(btn_etiket, key=f"btn_ozel_{pazar}_{aktif_kod}", use_container_width=True):
-                if isaretli_mi:
-                    st.session_state.ozel_liste[pazar].remove(aktif_kod)
-                else:
-                    st.session_state.ozel_liste[pazar].append(aktif_kod)
-                duruma_gore_url_guncelle()
-                st.rerun()
 
         if grafik_arama and grafik_arama in secenekler and grafik_arama != aktif_kod:
             st.session_state.grafik_secili[pazar] = grafik_arama
@@ -753,7 +765,7 @@ def canli_panel():
     ozel_kume = set(st.session_state.ozel_liste.get(pazar, []))
     ozel_hisseler = [x for x in tum_hisseler if x["Hisse"] in ozel_kume]
 
-    st.caption("💡 Tablodan herhangi bir hisse satırına **dokunarak / seçerek** veya yukarıdaki kutuya hisse kodu yazarak grafiğini anında açabilirsiniz.")
+    st.caption("💡 Hisse başındaki **📈** kutusuna basarak grafiğini açabilir, **⭐** kutusuna basarak Özel Listenize ekleyebilirsiniz.")
 
     sekme_secenekleri = ["Yükselenler", "Düşenler", "Özel Liste"]
     sekme_etiketleri = {
@@ -780,10 +792,10 @@ def canli_panel():
         duruma_gore_url_guncelle()
 
     if st.session_state.aktif_sekme == "Yükselenler":
-        tablo_secilebilir_goster(yukselenler, pazar, f"tablo_yuk_{pazar}")
+        tablo_goster_ve_isaretle(yukselenler, pazar, aktif_kod, f"tablo_yuk_{pazar}")
     elif st.session_state.aktif_sekme == "Düşenler":
-        tablo_secilebilir_goster(dusenler, pazar, f"tablo_dus_{pazar}")
+        tablo_goster_ve_isaretle(dusenler, pazar, aktif_kod, f"tablo_dus_{pazar}")
     else:
-        tablo_secilebilir_goster(ozel_hisseler, pazar, f"tablo_ozel_{pazar}")
+        tablo_goster_ve_isaretle(ozel_hisseler, pazar, aktif_kod, f"tablo_ozel_{pazar}")
 
 canli_panel()
