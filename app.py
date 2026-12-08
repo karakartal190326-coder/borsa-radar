@@ -81,18 +81,9 @@ else:
 if "alarm_esigi" not in st.session_state:
     st.session_state.alarm_esigi = 4.0
 if "ses_aktif" not in st.session_state:
-    st.session_state.ses_aktif = True
+    st.session_state.ses_aktif = False
 if "uyarilan_hisseler" not in st.session_state:
     st.session_state.uyarilan_hisseler = set()
-
-# URL üzerinden gelen çift tıklama veya yıldız değişikliğini anında yakala
-g_url_abd = qp.get("grafik_ABD", "").strip().upper()
-if g_url_abd and g_url_abd != st.session_state.grafik_secili.get("ABD"):
-    st.session_state.grafik_secili["ABD"] = g_url_abd
-
-g_url_bist = qp.get("grafik_BIST", "").strip().upper()
-if g_url_bist and g_url_bist != st.session_state.grafik_secili.get("BIST"):
-    st.session_state.grafik_secili["BIST"] = g_url_bist
 
 def duruma_gore_url_guncelle():
     try:
@@ -158,6 +149,12 @@ def tema_css_uygula(tema):
             [data-testid="stExpander"] summary, [data-testid="stExpander"] summary span, [data-testid="stExpander"] summary p {
                 color: #f1f5f9 !important;
             }
+            [data-testid="stDataFrame"], [data-testid="stDataEditor"] {
+                filter: invert(0.91) hue-rotate(180deg) contrast(1.05) !important;
+                border-radius: 8px !important;
+                overflow: hidden !important;
+                border: 1px solid #475569 !important;
+            }
             .durum-kutu {
                 background-color: #132238 !important;
                 color: #e0f2fe !important;
@@ -210,6 +207,11 @@ def tema_css_uygula(tema):
                 background-color: #ffffff !important;
                 border: 1px solid #cbd5e1 !important;
                 border-radius: 8px !important;
+            }
+            [data-testid="stDataFrame"], [data-testid="stDataEditor"] {
+                filter: none !important;
+                border-radius: 8px !important;
+                border: 1px solid #cbd5e1 !important;
             }
             .durum-kutu {
                 background-color: #e0f2fe !important;
@@ -548,192 +550,42 @@ def grafik_ciz_vegalite(seri, ma_seri, tema):
     }
     st.vega_lite_chart(spec, use_container_width=True)
 
-def html_interaktif_tablo(kayit_listesi, pazar, aktif_kod, tema):
+def tablo_secilebilir_goster(kayit_listesi, pazar, tablo_key):
     if not kayit_listesi:
         st.write("Bu listede hisse bulunamadı.")
         return
 
-    gece = (tema == "Gece")
     ozel_kume = set(st.session_state.ozel_liste.get(pazar, []))
+    df = pd.DataFrame(kayit_listesi).copy()
+    df["⭐"] = df["Hisse"].apply(lambda h: "⭐" if h in ozel_kume else "")
 
-    bg = "#111827" if gece else "#ffffff"
-    th_bg = "#1e293b" if gece else "#f1f5f9"
-    border = "#334155" if gece else "#cbd5e1"
-    text_main = "#f1f5f9" if gece else "#0f172a"
-    text_sub = "#94a3b8" if gece else "#475569"
-    row_hover = "#1e293b" if gece else "#f8fafc"
-    row_active = "#172554" if gece else "#e0f2fe"
+    sutunlar = ["⭐", "Hisse", "Anlik", "Degisim", "RSI", "MA20", "Onceki", "Yuksek", "Dusuk", "Hacim", "Yon"]
+    df_goster = df[sutunlar]
 
-    satirlar_html = []
-    for item in kayit_listesi:
-        h = item["Hisse"]
-        yildizli = h in ozel_kume
-        yildiz_ikon = "⭐" if yildizli else "☆"
-        yildiz_renk = "#facc15" if yildizli else text_sub
-        deg = item["Degisim"]
-        deg_renk = "#22c55e" if deg >= 0 else "#ef4444"
-        deg_str = f"{deg:+.2f}%"
-        aktif_cls = "aktif-satir" if h == aktif_kod else ""
+    event = st.dataframe(
+        df_goster,
+        key=tablo_key,
+        use_container_width=True,
+        hide_index=True,
+        on_select="rerun",
+        selection_mode="single-row",
+        column_config={
+            "⭐": st.column_config.TextColumn("⭐", width="small"),
+            "Degisim": st.column_config.NumberColumn("Değişim %", format="%.2f%%"),
+            "RSI": st.column_config.NumberColumn("RSI(14)", format="%.1f"),
+            "MA20": st.column_config.NumberColumn("MA20", format="%.2f"),
+        }
+    )
 
-        satirlar_html.append(
-            f'<tr class="hisse-satir {aktif_cls}" data-kod="{h}" ondblclick="grafikAc(\'{h}\')" title="Grafiği açmak için çift tıklayın">'
-            f'<td class="yildiz-hucre" onclick="event.stopPropagation(); yildizDegistir(\'{h}\')" style="color:{yildiz_renk};">{yildiz_ikon}</td>'
-            f'<td class="kod-hucre">{h}</td>'
-            f'<td>{item["Anlik"]:.2f}</td>'
-            f'<td style="color:{deg_renk}; font-weight:700;">{deg_str}</td>'
-            f'<td>{item.get("RSI", 50.0):.1f}</td>'
-            f'<td>{item.get("MA20", item["Anlik"]):.2f}</td>'
-            f'<td>{item["Onceki"]:.2f}</td>'
-            f'<td>{item["Yuksek"]:.2f}</td>'
-            f'<td>{item["Dusuk"]:.2f}</td>'
-            f'<td>{item["Hacim"]:,}</td>'
-            f'<td class="yon-hucre">{saxutils.escape(item["Yon"])}</td>'
-            f'</tr>'
-        )
-
-    yukseklik = min(460, max(120, 44 + len(kayit_listesi) * 36))
-
-    tablo_html = f"""
-    <!DOCTYPE html>
-    <html>
-    <head>
-    <meta charset="utf-8">
-    <style>
-        * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
-        body {{ background: transparent; color: {text_main}; }}
-        .tablo-kapsayici {{
-            width: 100%;
-            max-height: {yukseklik}px;
-            overflow: auto;
-            background: {bg};
-            border: 1px solid {border};
-            border-radius: 8px;
-        }}
-        table {{
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-            white-space: nowrap;
-        }}
-        thead th {{
-            position: sticky;
-            top: 0;
-            background: {th_bg};
-            color: {text_sub};
-            font-weight: 600;
-            text-align: right;
-            padding: 9px 10px;
-            border-bottom: 1px solid {border};
-            z-index: 2;
-        }}
-        thead th:nth-child(1) {{ text-align: center; width: 42px; }}
-        thead th:nth-child(2) {{ text-align: left; }}
-        thead th:nth-child(11) {{ text-align: left; }}
-        tbody tr {{
-            border-bottom: 1px solid {border};
-            cursor: pointer;
-            user-select: none;
-            transition: background 0.12s;
-        }}
-        tbody tr:hover {{ background: {row_hover}; }}
-        tbody tr.aktif-satir {{ background: {row_active}; }}
-        td {{
-            padding: 8px 10px;
-            text-align: right;
-            color: {text_main};
-        }}
-        td.yildiz-hucre {{
-            text-align: center;
-            font-size: 17px;
-            cursor: pointer;
-        }}
-        td.yildiz-hucre:hover {{ transform: scale(1.2); }}
-        td.kod-hucre {{
-            text-align: left;
-            font-weight: 700;
-            color: #38bdf8;
-        }}
-        td.yon-hucre {{
-            text-align: left;
-            color: {text_sub};
-        }}
-    </style>
-    </head>
-    <body>
-    <div class="tablo-kapsayici">
-        <table>
-            <thead>
-                <tr>
-                    <th>⭐</th>
-                    <th>Hisse</th>
-                    <th>Anlık</th>
-                    <th>Değişim %</th>
-                    <th>RSI(14)</th>
-                    <th>MA20</th>
-                    <th>Önceki</th>
-                    <th>Yüksek</th>
-                    <th>Düşük</th>
-                    <th>Hacim</th>
-                    <th>Durum / Yön</th>
-                </tr>
-            </thead>
-            <tbody>
-                {"".join(satirlar_html)}
-            </tbody>
-        </table>
-    </div>
-    <script>
-        const pazar = "{pazar}";
-
-        function grafikAc(kod) {{
-            try {{
-                const url = new URL(window.parent.location.href);
-                url.searchParams.set("grafik_" + pazar, kod);
-                window.parent.location.href = url.toString();
-            }} catch(e) {{
-                const url = new URL(window.top.location.href);
-                url.searchParams.set("grafik_" + pazar, kod);
-                window.top.location.href = url.toString();
-            }}
-        }}
-
-        function yildizDegistir(kod) {{
-            try {{
-                const targetWin = window.parent || window.top;
-                const url = new URL(targetWin.location.href);
-                const paramAdi = "ozel_" + pazar;
-                const mevcut = (url.searchParams.get(paramAdi) || "").split(",").filter(Boolean);
-                const idx = mevcut.indexOf(kod);
-                if (idx >= 0) {{
-                    mevcut.splice(idx, 1);
-                }} else {{
-                    mevcut.push(kod);
-                }}
-                url.searchParams.set(paramAdi, mevcut.join(","));
-                targetWin.location.href = url.toString();
-            }} catch(e) {{}}
-        }}
-
-        // Mobil cihazlarda çift dokunma desteği
-        let sonDokunmaZaman = 0;
-        let sonDokunmaKod = "";
-        document.querySelectorAll("tr.hisse-satir").forEach(tr => {{
-            tr.addEventListener("touchend", function(e) {{
-                if (e.target.classList.contains("yildiz-hucre")) return;
-                const simdi = Date.now();
-                const kod = this.getAttribute("data-kod");
-                if (kod === sonDokunmaKod && (simdi - sonDokunmaZaman) < 400) {{
-                    grafikAc(kod);
-                }}
-                sonDokunmaZaman = simdi;
-                sonDokunmaKod = kod;
-            }});
-        }});
-    </script>
-    </body>
-    </html>
-    """
-    components.html(tablo_html, height=yukseklik + 6, scrolling=False)
+    secili_satirlar = event.selection.rows if (event and hasattr(event, "selection") and event.selection) else []
+    if secili_satirlar:
+        idx = secili_satirlar[0]
+        if 0 <= idx < len(df_goster):
+            secilen_kod = str(df_goster.iloc[idx]["Hisse"]).strip().upper()
+            if secilen_kod and secilen_kod != st.session_state.grafik_secili.get(pazar, ""):
+                st.session_state.grafik_secili[pazar] = secilen_kod
+                duruma_gore_url_guncelle()
+                st.rerun()
 
 # --- ÜST BAŞLIK, TEMA & EXCEL ---
 col_baslik, col_tema, col_excel = st.columns([2.2, 1.3, 1.1])
@@ -856,17 +708,28 @@ def canli_panel():
         kayitli_hisse = st.session_state.grafik_secili.get(pazar, "")
         aktif_kod = kayitli_hisse if kayitli_hisse in secenekler else secenekler[0]
 
-        c_graf1, c_graf2 = st.columns([2.2, 1.8])
+        c_graf1, c_graf2, c_graf3 = st.columns([2.0, 1.5, 1.1])
         with c_graf1:
             st.markdown("##### 📊 Teknik Grafik & İndikatörler (Fiyat vs MA20)")
         with c_graf2:
             grafik_arama = st.text_input(
                 "Grafik Hisse Kodu",
                 value="",
-                placeholder="Grafik için hisse kodu yazın (Örn: NVDA)...",
+                placeholder="Grafik için hisse kodu yazın...",
                 label_visibility="collapsed",
                 key=f"grafik_arama_kutu_{pazar}"
             ).strip().upper().replace(".IS", "")
+        with c_graf3:
+            ozel_mevcut = st.session_state.ozel_liste.get(pazar, [])
+            isaretli_mi = aktif_kod in ozel_mevcut
+            btn_etiket = f"⭐ {aktif_kod} Çıkar" if isaretli_mi else f"☆ {aktif_kod} Özel Liste"
+            if st.button(btn_etiket, key=f"btn_ozel_{pazar}_{aktif_kod}", use_container_width=True):
+                if isaretli_mi:
+                    st.session_state.ozel_liste[pazar].remove(aktif_kod)
+                else:
+                    st.session_state.ozel_liste[pazar].append(aktif_kod)
+                duruma_gore_url_guncelle()
+                st.rerun()
 
         if grafik_arama and grafik_arama in secenekler and grafik_arama != aktif_kod:
             st.session_state.grafik_secili[pazar] = grafik_arama
@@ -890,7 +753,7 @@ def canli_panel():
     ozel_kume = set(st.session_state.ozel_liste.get(pazar, []))
     ozel_hisseler = [x for x in tum_hisseler if x["Hisse"] in ozel_kume]
 
-    st.caption("💡 Tablodaki herhangi bir hisseye **çift tıklayarak** grafiğini açabilir, başındaki **☆ / ⭐** simgesine basarak Özel Listenize ekleyebilirsiniz.")
+    st.caption("💡 Tablodan herhangi bir hisse satırına **dokunarak / seçerek** veya yukarıdaki kutuya hisse kodu yazarak grafiğini anında açabilirsiniz.")
 
     sekme_secenekleri = ["Yükselenler", "Düşenler", "Özel Liste"]
     sekme_etiketleri = {
@@ -917,10 +780,10 @@ def canli_panel():
         duruma_gore_url_guncelle()
 
     if st.session_state.aktif_sekme == "Yükselenler":
-        html_interaktif_tablo(yukselenler, pazar, aktif_kod, st.session_state.tema)
+        tablo_secilebilir_goster(yukselenler, pazar, f"tablo_yuk_{pazar}")
     elif st.session_state.aktif_sekme == "Düşenler":
-        html_interaktif_tablo(dusenler, pazar, aktif_kod, st.session_state.tema)
+        tablo_secilebilir_goster(dusenler, pazar, f"tablo_dus_{pazar}")
     else:
-        html_interaktif_tablo(ozel_hisseler, pazar, aktif_kod, st.session_state.tema)
+        tablo_secilebilir_goster(ozel_hisseler, pazar, f"tablo_ozel_{pazar}")
 
 canli_panel()
