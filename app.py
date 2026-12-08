@@ -48,89 +48,111 @@ if "ses_aktif" not in st.session_state:
     st.session_state.ses_aktif = True
 if "aktif_pazar" not in st.session_state:
     st.session_state.aktif_pazar = "ABD"
+if "aktif_sekme" not in st.session_state:
+    st.session_state.aktif_sekme = "Yükselenler"
 if "uyarilan_hisseler" not in st.session_state:
     st.session_state.uyarilan_hisseler = set()
-if "tema" not in st.session_state:
-    st.session_state.tema = "🌙 Gece"
-if "aktif_sekme" not in st.session_state:
-    st.session_state.aktif_sekme = "yukselenler"
-if "secili_grafik_abd" not in st.session_state:
-    st.session_state.secili_grafik_abd = None
-if "secili_grafik_bist" not in st.session_state:
-    st.session_state.secili_grafik_bist = None
+if "tema_modu" not in st.session_state:
+    st.session_state.tema_modu = "🌙 Gece"
 
-def tema_css_uygula(tema_secimi):
-    if tema_secimi == "🌙 Gece":
+def tema_uygula(mod):
+    if mod == "🌙 Gece":
         st.markdown(
             """
             <style>
-            .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
-                background-color: #0b0f19 !important;
+            :root {
+                color-scheme: dark !important;
+            }
+            .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"], [data-testid="stSidebar"] {
+                background-color: #0e1117 !important;
                 color: #f8fafc !important;
             }
-            [data-testid="stSidebar"] {
-                background-color: #111827 !important;
-            }
-            h1, h2, h3, h4, p, span, label, [data-testid="stMetricValue"], [data-testid="stMetricLabel"] {
+            h1, h2, h3, h4, p, span, label, div[data-testid="stMetricValue"], div[data-testid="stMetricLabel"] {
                 color: #f8fafc !important;
             }
-            div[data-testid="stExpander"] {
-                background-color: #111827 !important;
+            .stButton > button, .stDownloadButton > button {
+                background-color: #1e293b !important;
+                color: #f8fafc !important;
+                border: 1px solid #475569 !important;
+                font-weight: 600 !important;
+            }
+            .stButton > button:hover, .stDownloadButton > button:hover {
+                background-color: #334155 !important;
+                border-color: #38bdf8 !important;
+            }
+            div[data-testid="stNumberInput"] button {
+                background-color: #1e293b !important;
+                color: #f8fafc !important;
+                border-color: #475569 !important;
+            }
+            div[data-testid="stNumberInput"] input,
+            div[data-testid="stTextInput"] input,
+            div[data-testid="stTextArea"] textarea {
+                background-color: #1e293b !important;
+                color: #f8fafc !important;
+                border: 1px solid #475569 !important;
+            }
+            div[data-baseweb="select"] > div {
+                background-color: #1e293b !important;
+                color: #f8fafc !important;
+                border: 1px solid #475569 !important;
+            }
+            div[data-baseweb="select"] span, div[data-baseweb="select"] svg {
+                color: #f8fafc !important;
+                fill: #f8fafc !important;
+            }
+            div[data-baseweb="popover"],
+            div[data-baseweb="popover"] > div,
+            ul[role="listbox"],
+            div[role="listbox"] {
+                background-color: #1e293b !important;
+                color: #f8fafc !important;
+                border: 1px solid #475569 !important;
+            }
+            ul[role="listbox"] li,
+            li[role="option"],
+            div[role="option"] {
+                background-color: #1e293b !important;
+                color: #f8fafc !important;
+            }
+            ul[role="listbox"] li:hover,
+            li[role="option"]:hover,
+            div[role="option"]:hover,
+            li[aria-selected="true"] {
+                background-color: #334155 !important;
+                color: #38bdf8 !important;
+            }
+            div[data-testid="stExpander"] details {
+                background-color: #161b22 !important;
                 border: 1px solid #334155 !important;
                 border-radius: 8px !important;
             }
-            div[data-testid="stExpander"] summary, div[data-testid="stExpander"] summary span {
+            div[data-testid="stExpander"] summary {
                 color: #f8fafc !important;
-                background-color: #111827 !important;
             }
-            button, [data-testid="stDownloadButton"] button, [data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-primary"] {
-                background-color: #1e293b !important;
-                color: #f8fafc !important;
+            div[data-testid="stDataEditor"],
+            div[data-testid="stDataFrame"] {
+                filter: invert(0.91) hue-rotate(180deg) contrast(1.04) !important;
+                border-radius: 8px !important;
+                overflow: hidden !important;
                 border: 1px solid #475569 !important;
             }
-            button:hover, [data-testid="stDownloadButton"] button:hover {
-                background-color: #334155 !important;
-                border-color: #64748b !important;
-                color: #ffffff !important;
+            button[data-baseweb="tab"] {
+                color: #94a3b8 !important;
             }
-            button p, button span, [data-testid="stDownloadButton"] button p {
-                color: #f8fafc !important;
-            }
-            input, textarea, [data-baseweb="input"], [data-baseweb="base-input"] {
-                background-color: #1e293b !important;
-                color: #f8fafc !important;
-                border-color: #475569 !important;
-            }
-            [data-baseweb="select"] > div {
-                background-color: #1e293b !important;
-                color: #f8fafc !important;
-                border-color: #475569 !important;
-            }
-            [data-baseweb="select"] span, [data-baseweb="select"] div {
-                color: #f8fafc !important;
-            }
-            div[data-baseweb="popover"], div[data-baseweb="popover"] > div, ul[role="listbox"] {
-                background-color: #1e293b !important;
-                color: #f8fafc !important;
-                border: 1px solid #475569 !important;
-            }
-            li[role="option"] {
-                background-color: #1e293b !important;
-                color: #f8fafc !important;
-            }
-            li[role="option"]:hover, li[role="option"][aria-selected="true"] {
-                background-color: #334155 !important;
-                color: #ffffff !important;
+            button[data-baseweb="tab"][aria-selected="true"] {
+                color: #38bdf8 !important;
             }
             .durum-kutu {
-                background-color: #1e293b;
-                color: #f8fafc;
-                border: 1px solid #334155;
-                border-radius: 8px;
-                padding: 12px 14px;
-                font-weight: 600;
-                font-size: 0.92rem;
-                margin-top: 6px;
+                background-color: #1e293b !important;
+                color: #38bdf8 !important;
+                border: 1px solid #334155 !important;
+                border-left: 4px solid #38bdf8 !important;
+                padding: 14px 16px !important;
+                border-radius: 8px !important;
+                font-weight: 600 !important;
+                font-size: 15px !important;
+                margin-top: 4px !important;
             }
             </style>
             """,
@@ -140,40 +162,47 @@ def tema_css_uygula(tema_secimi):
         st.markdown(
             """
             <style>
-            .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+            :root {
+                color-scheme: light !important;
+            }
+            .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"], [data-testid="stSidebar"] {
+                background-color: #ffffff !important;
+                color: #0f172a !important;
+            }
+            h1, h2, h3, h4, p, span, label, div[data-testid="stMetricValue"], div[data-testid="stMetricLabel"] {
+                color: #0f172a !important;
+            }
+            .stButton > button, .stDownloadButton > button {
+                background-color: #f1f5f9 !important;
+                color: #0f172a !important;
+                border: 1px solid #cbd5e1 !important;
+                font-weight: 600 !important;
+            }
+            div[data-testid="stNumberInput"] input,
+            div[data-testid="stTextInput"] input,
+            div[data-testid="stTextArea"] textarea,
+            div[data-baseweb="select"] > div {
                 background-color: #f8fafc !important;
                 color: #0f172a !important;
-            }
-            h1, h2, h3, h4, p, span, label, [data-testid="stMetricValue"], [data-testid="stMetricLabel"] {
-                color: #0f172a !important;
-            }
-            div[data-testid="stExpander"] {
-                background-color: #ffffff !important;
-                border: 1px solid #cbd5e1 !important;
-                border-radius: 8px !important;
-            }
-            button, [data-testid="stDownloadButton"] button {
-                background-color: #e2e8f0 !important;
-                color: #0f172a !important;
-                border: 1px solid #94a3b8 !important;
-            }
-            button p, button span {
-                color: #0f172a !important;
+                border-color: #cbd5e1 !important;
             }
             .durum-kutu {
-                background-color: #e0f2fe;
-                color: #0c4a6e;
-                border: 1px solid #bae6fd;
-                border-radius: 8px;
-                padding: 12px 14px;
-                font-weight: 600;
-                font-size: 0.92rem;
-                margin-top: 6px;
+                background-color: #eff6ff !important;
+                color: #1e3a8a !important;
+                border: 1px solid #bfdbfe !important;
+                border-left: 4px solid #2563eb !important;
+                padding: 14px 16px !important;
+                border-radius: 8px !important;
+                font-weight: 600 !important;
+                font-size: 15px !important;
+                margin-top: 4px !important;
             }
             </style>
             """,
             unsafe_allow_html=True
         )
+
+tema_uygula(st.session_state.tema_modu)
 
 def tarayici_sesi_cal():
     components.html(
@@ -198,6 +227,18 @@ def tarayici_sesi_cal():
         height=0,
         width=0
     )
+
+def rsi_hesapla(seri, periyot=14):
+    if len(seri) < periyot + 1:
+        return None
+    s = pd.Series(seri, dtype=float)
+    fark = s.diff()
+    kazanc = fark.clip(lower=0).ewm(alpha=1/periyot, adjust=False).mean()
+    kayip = (-fark.clip(upper=0)).ewm(alpha=1/periyot, adjust=False).mean()
+    if kayip.iloc[-1] == 0:
+        return 100.0
+    rs = kazanc.iloc[-1] / kayip.iloc[-1]
+    return round(float(100 - (100 / (1 + rs))), 1)
 
 def piyasa_durumu_getir(pazar="ABD"):
     if ZoneInfo is not None:
@@ -260,19 +301,6 @@ def piyasa_durumu_getir(pazar="ABD"):
         else:
             return tr_saat, ny_saat, "ABD: AFTER-HOURS (Borsa Dışı Takip)"
 
-def rsi_hesapla(seri, periyot=14):
-    if len(seri) < periyot + 1:
-        return None
-    s = pd.Series(seri, dtype=float)
-    fark = s.diff()
-    kazanc = fark.clip(lower=0).ewm(alpha=1/periyot, min_periods=periyot).mean()
-    kayip = (-fark.clip(upper=0)).ewm(alpha=1/periyot, min_periods=periyot).mean()
-    son_kayip = kayip.iloc[-1]
-    if son_kayip == 0:
-        return 100.0
-    rs = kazanc.iloc[-1] / son_kayip
-    return round(float(100 - (100 / (1 + rs))), 1)
-
 @st.cache_data(ttl=20)
 def dolar_tl_cek():
     try:
@@ -325,7 +353,7 @@ def tum_hisseleri_tara(hisse_tuple, pazar, alarm_esigi):
             else:
                 son_fiyat = float(g_closes.iloc[-1])
                 onceki = float(g_closes.iloc[-2]) if len(g_closes) >= 2 else son_fiyat
-                seri = [round(float(x), 2) for x in g_closes.tail(30).tolist()]
+                seri = [round(float(x), 2) for x in g_closes.tail(40).tolist()]
                 gun_yuksek = float(df_g["High"].dropna().iloc[-1])
                 gun_dusuk = float(df_g["Low"].dropna().iloc[-1])
                 toplam_hacim = int(df_g["Volume"].dropna().iloc[-1])
@@ -333,15 +361,15 @@ def tum_hisseleri_tara(hisse_tuple, pazar, alarm_esigi):
             if onceki == 0:
                 continue
 
-            g_liste = [float(x) for x in g_closes.tolist()] + [son_fiyat]
-            rsi_val = rsi_hesapla(g_liste, 14)
-            ma20 = round(float(pd.Series(g_liste).tail(20).mean()), 2)
-            ma50 = round(float(pd.Series(g_liste).tail(50).mean()), 2)
+            gunluk_liste = [float(x) for x in g_closes.tolist()]
+            if not s_closes.empty:
+                gunluk_liste[-1] = son_fiyat
 
-            if len(seri) >= 5:
-                ma_seri = pd.Series(seri).rolling(window=min(10, len(seri)), min_periods=1).mean().round(2).tolist()
-            else:
-                ma_seri = seri
+            rsi_deger = rsi_hesapla(gunluk_liste, 14)
+            ma20 = round(float(pd.Series(gunluk_liste).tail(20).mean()), 2) if len(gunluk_liste) >= 5 else round(son_fiyat, 2)
+            ma50 = round(float(pd.Series(gunluk_liste).tail(50).mean()), 2) if len(gunluk_liste) >= 20 else ma20
+
+            ma20_seri = pd.Series(seri).rolling(window=min(20, max(2, len(seri)//3)), min_periods=1).mean().round(2).tolist()
 
             fark_yuzde = ((son_fiyat - onceki) / onceki) * 100
             tavan_fiyat = round(onceki * 1.10, 2) if pazar == "BIST" else None
@@ -382,18 +410,18 @@ def tum_hisseleri_tara(hisse_tuple, pazar, alarm_esigi):
                 "Hisse": orijinal,
                 "Onceki": round(onceki, 2),
                 "Anlik": round(son_fiyat, 2),
-                "Degisim": round(float(fark_yuzde), 2),
-                "RSI": rsi_val if rsi_val is not None else 50.0,
+                "RSI": rsi_deger if rsi_deger is not None else 50.0,
                 "MA20": ma20,
                 "MA50": ma50,
                 "Yuksek": round(gun_yuksek, 2),
                 "Dusuk": round(gun_dusuk, 2),
                 "Tavan": tavan_fiyat,
                 "Taban": taban_fiyat,
+                "Degisim": round(float(fark_yuzde), 2),
                 "Hacim": toplam_hacim,
                 "Yon": yon,
                 "Seri": seri,
-                "MASeri": ma_seri
+                "MA20_Seri": ma20_seri
             })
         except Exception:
             continue
@@ -403,7 +431,7 @@ def tum_hisseleri_tara(hisse_tuple, pazar, alarm_esigi):
     return yukselenler, dusenler
 
 def excel_sayfa_xml(kayitlar):
-    basliklar = ["Hisse", "Onceki Kapanis", "Anlik Fiyat", "Degisim %", "RSI(14)", "MA20", "Gun Yuksek", "Gun Dusuk", "Hacim", "Durum / Yon"]
+    basliklar = ["Hisse", "Onceki Kapanis", "Anlik Fiyat", "RSI(14)", "MA20", "Gun Yuksek", "Gun Dusuk", "Degisim %", "Hacim", "Durum / Yon"]
     rows_xml = []
     header_cells = "".join(
         f'<c r="{chr(65+i)}1" s="1" t="inlineStr"><is><t>{saxutils.escape(h)}</t></is></c>'
@@ -417,11 +445,11 @@ def excel_sayfa_xml(kayitlar):
             f'<c r="A{idx}" s="6" t="inlineStr"><is><t>{saxutils.escape(item["Hisse"])}</t></is></c>'
             f'<c r="B{idx}" s="2"><v>{item["Onceki"]}</v></c>'
             f'<c r="C{idx}" s="2"><v>{item["Anlik"]}</v></c>'
-            f'<c r="D{idx}" s="{deg_style}"><v>{item["Degisim"]}</v></c>'
-            f'<c r="E{idx}" s="5"><v>{item["RSI"]}</v></c>'
-            f'<c r="F{idx}" s="2"><v>{item["MA20"]}</v></c>'
-            f'<c r="G{idx}" s="2"><v>{item["Yuksek"]}</v></c>'
-            f'<c r="H{idx}" s="2"><v>{item["Dusuk"]}</v></c>'
+            f'<c r="D{idx}" s="0"><v>{item["RSI"]}</v></c>'
+            f'<c r="E{idx}" s="2"><v>{item["MA20"]}</v></c>'
+            f'<c r="F{idx}" s="2"><v>{item["Yuksek"]}</v></c>'
+            f'<c r="G{idx}" s="2"><v>{item["Dusuk"]}</v></c>'
+            f'<c r="H{idx}" s="{deg_style}"><v>{item["Degisim"]}</v></c>'
             f'<c r="I{idx}" s="5"><v>{item["Hacim"]}</v></c>'
             f'<c r="J{idx}" s="0" t="inlineStr"><is><t>{saxutils.escape(item["Yon"])}</t></is></c>'
         )
@@ -455,33 +483,41 @@ def excel_bayt_olustur(yukselenler, dusenler, pazar="ABD"):
         zf.writestr("xl/worksheets/sheet2.xml", excel_sayfa_xml(dusenler))
     return buf.getvalue()
 
-# --- BAŞLIK, GECE/GÜNDÜZ VE EXCEL ÜST ÇUBUĞU ---
-t_col1, t_col2, t_col3 = st.columns([2.1, 1.1, 0.8])
-with t_col1:
+# --- ÜST BAŞLIK, TEMA SEÇİCİ VE EXCEL İNDİR ---
+c_baslik, c_tema, c_excel = st.columns([2.0, 1.1, 1.0])
+with c_baslik:
     st.title("📈 Borsa Radar Pro")
-with t_col2:
+with c_tema:
     secilen_tema = st.radio(
         "Tema",
         ["🌙 Gece", "☀️ Gündüz"],
-        index=0 if st.session_state.tema == "🌙 Gece" else 1,
+        index=0 if st.session_state.tema_modu == "🌙 Gece" else 1,
         horizontal=True,
         label_visibility="collapsed"
     )
-    st.session_state.tema = secilen_tema
-with t_col3:
-    excel_yer_tutucu = st.empty()
+    if secilen_tema != st.session_state.tema_modu:
+        st.session_state.tema_modu = secilen_tema
+        st.rerun()
 
-tema_css_uygula(st.session_state.tema)
+with c_excel:
+    pazar_aktif = st.session_state.aktif_pazar
+    esik_aktif = st.session_state.alarm_esigi
+    liste_aktif = tuple(st.session_state["abd_hisseler"] if pazar_aktif == "ABD" else st.session_state["bist_hisseler"])
+    yuk_ust, dus_ust = tum_hisseleri_tara(liste_aktif, pazar_aktif, esik_aktif)
+    if yuk_ust or dus_ust:
+        zaman_ust = datetime.datetime.now().strftime("%Y%m%d_%H%M")
+        excel_ust = excel_bayt_olustur(yuk_ust, dus_ust, pazar_aktif)
+        st.download_button(
+            label="📥 Excel İndir",
+            data=excel_ust,
+            file_name=f"{pazar_aktif}_Radar_{zaman_ust}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            use_container_width=True
+        )
 
 col_p1, col_p2, col_p3 = st.columns([1.2, 1.2, 1.6])
 with col_p1:
-    pazar_secim = st.radio(
-        "Pazar Seçimi",
-        ["ABD", "BIST"],
-        index=0 if st.session_state.aktif_pazar == "ABD" else 1,
-        horizontal=True,
-        label_visibility="collapsed"
-    )
+    pazar_secim = st.radio("Pazar Seçimi", ["ABD", "BIST"], horizontal=True, label_visibility="collapsed")
     st.session_state.aktif_pazar = pazar_secim
 
 with col_p2:
@@ -494,63 +530,100 @@ with col_p3:
         st.session_state.alarm_esigi = yeni_esik
         st.session_state.uyarilan_hisseler.clear()
 
+# --- HİSSE EKLE / ÇIKAR & ÖZEL LİSTE YÖNETİMİ ---
 with st.expander("➕ Hisse Ekle / Çıkar & ⭐ Özel Liste Yönetimi"):
+    c_ekle1, c_ekle2, c_ekle3 = st.columns([2, 1, 1])
     anahtar = "abd_hisseler" if pazar_secim == "ABD" else "bist_hisseler"
     ozel_anahtar = "ozel_abd" if pazar_secim == "ABD" else "ozel_bist"
 
-    c_ekle1, c_ekle2, c_ekle3, c_ekle4 = st.columns([2, 1, 1, 1.2])
     with c_ekle1:
         girilen_kod = st.text_input("Hisse Kodu", placeholder="Örn: THYAO veya NVDA", label_visibility="collapsed").strip().upper().replace(".IS", "")
     with c_ekle2:
-        if st.button("Genel Ekle", use_container_width=True) and girilen_kod:
-            if girilen_kod not in st.session_state[anahtar]:
-                st.session_state[anahtar].insert(0, girilen_kod)
-                st.rerun()
-    with c_ekle3:
-        if st.button("Genel Çıkar", use_container_width=True) and girilen_kod:
-            if girilen_kod in st.session_state[anahtar]:
-                st.session_state[anahtar].remove(girilen_kod)
-                st.rerun()
-    with c_ekle4:
-        if st.button("⭐ Özele Ekle", use_container_width=True) and girilen_kod:
+        if st.button("Ekle", use_container_width=True) and girilen_kod:
             if girilen_kod not in st.session_state[anahtar]:
                 st.session_state[anahtar].insert(0, girilen_kod)
             if girilen_kod not in st.session_state[ozel_anahtar]:
-                st.session_state[ozel_anahtar].append(girilen_kod)
+                st.session_state[ozel_anahtar].insert(0, girilen_kod)
+            st.rerun()
+    with c_ekle3:
+        if st.button("Çıkar", use_container_width=True) and girilen_kod:
+            if girilen_kod in st.session_state[anahtar]:
+                st.session_state[anahtar].remove(girilen_kod)
+            if girilen_kod in st.session_state[ozel_anahtar]:
+                st.session_state[ozel_anahtar].remove(girilen_kod)
             st.rerun()
 
-    st.caption(f"Mevcut {pazar_secim} Özel Listesi: " + (", ".join(st.session_state[ozel_anahtar]) if st.session_state[ozel_anahtar] else "Henüz hisse seçilmedi (tablodan ⭐ işaretleyebilirsiniz)"))
+    st.caption("⭐ Özel İzleme Listeniz (Tablodaki ⭐ kutucuklarına dokunarak da ekleyip çıkarabilirsiniz):")
+    toplu_metin = st.text_area(
+        "Özel Liste",
+        value=", ".join(st.session_state[ozel_anahtar]),
+        height=68,
+        label_visibility="collapsed"
+    )
+    if st.button("⭐ Özel Listeyi Kaydet", use_container_width=True):
+        yeni_ozel = [x.strip().upper().replace(".IS", "") for x in toplu_metin.replace("\n", ",").split(",") if x.strip()]
+        st.session_state[ozel_anahtar] = list(dict.fromkeys(yeni_ozel))
+        for kod in st.session_state[ozel_anahtar]:
+            if kod not in st.session_state[anahtar]:
+                st.session_state[anahtar].insert(0, kod)
+        st.rerun()
 
 run_every = 20 if otomatik_yenile else None
+
+def tablo_goster_ve_isaretle(kayitlar, ozel_anahtar, tablo_key):
+    sutunlar = ["⭐", "Hisse", "Anlik", "Degisim", "RSI", "MA20", "Onceki", "Yuksek", "Dusuk", "Hacim", "Yon"]
+    satirlar = []
+    ozel_set = set(st.session_state[ozel_anahtar])
+    for item in kayitlar:
+        satir = {"⭐": item["Hisse"] in ozel_set}
+        for k in sutunlar[1:]:
+            satir[k] = item[k]
+        satirlar.append(satir)
+
+    df = pd.DataFrame(satirlar)
+    duzenlenen = st.data_editor(
+        df,
+        key=tablo_key,
+        use_container_width=True,
+        hide_index=True,
+        column_config={
+            "⭐": st.column_config.CheckboxColumn("⭐", help="Özel listeye ekle / çıkar", default=False, width="small")
+        },
+        disabled=sutunlar[1:]
+    )
+
+    degisti = False
+    for _, row in duzenlenen.iterrows():
+        hisse = row["Hisse"]
+        secili_mi = bool(row["⭐"])
+        if secili_mi and hisse not in st.session_state[ozel_anahtar]:
+            st.session_state[ozel_anahtar].insert(0, hisse)
+            degisti = True
+        elif not secili_mi and hisse in st.session_state[ozel_anahtar]:
+            st.session_state[ozel_anahtar].remove(hisse)
+            degisti = True
+    if degisti:
+        st.rerun()
 
 @st.fragment(run_every=run_every)
 def canli_panel():
     pazar = st.session_state.aktif_pazar
     esik = st.session_state.alarm_esigi
-    liste = tuple(st.session_state["abd_hisseler"] if pazar == "ABD" else st.session_state["bist_hisseler"])
+    anahtar = "abd_hisseler" if pazar == "ABD" else "bist_hisseler"
     ozel_anahtar = "ozel_abd" if pazar == "ABD" else "ozel_bist"
-    ozel_set = set(st.session_state[ozel_anahtar])
 
+    tum_liste = list(dict.fromkeys(st.session_state[ozel_anahtar] + st.session_state[anahtar]))
     tr_saat, ny_saat, durum_metni = piyasa_durumu_getir(pazar)
     kur = dolar_tl_cek()
 
     m1, m2, m3 = st.columns(3)
     m1.metric("USD / TRY", f"{kur:.4f} ₺" if kur else "--.--")
     m2.metric("TR / NY Saat", f"{tr_saat.strftime('%H:%M')} | {ny_saat.strftime('%H:%M')}")
-    m3.markdown(f'<div class="durum-kutu">ℹ️ {durum_metni}</div>', unsafe_allow_html=True)
+    with m3:
+        st.markdown(f'<div class="durum-kutu">🕒 {durum_metni}</div>', unsafe_allow_html=True)
 
-    yukselenler, dusenler = tum_hisseleri_tara(liste, pazar, esik)
-
-    if yukselenler or dusenler:
-        zaman = datetime.datetime.now().strftime("%Y%m%d_%H%M")
-        excel_data = excel_bayt_olustur(yukselenler, dusenler, pazar)
-        excel_yer_tutucu.download_button(
-            label="📥 Excel",
-            data=excel_data,
-            file_name=f"{pazar}_Radar_{zaman}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True
-        )
+    yukselenler, dusenler = tum_hisseleri_tara(tuple(tum_liste), pazar, esik)
+    tum_hisseler = yukselenler + dusenler
 
     yeni_alarmlar = []
     for item in yukselenler:
@@ -564,83 +637,59 @@ def canli_panel():
         if st.session_state.ses_aktif:
             tarayici_sesi_cal()
 
-    tum_hisseler = yukselenler + dusenler
-    grafik_key = "secili_grafik_abd" if pazar == "ABD" else "secili_grafik_bist"
     if tum_hisseler:
         secenekler = [x["Hisse"] for x in tum_hisseler]
-        mevcut_secim = st.session_state[grafik_key]
-        varsayilan_idx = secenekler.index(mevcut_secim) if mevcut_secim in secenekler else 0
-        secili = st.selectbox("📊 Teknik Grafik & İndikatörler (Fiyat vs MA20)", secenekler, index=varsayilan_idx)
-        st.session_state[grafik_key] = secili
+        secili = st.selectbox("📊 Teknik Grafik & İndikatörler (Fiyat vs MA20)", secenekler, index=0)
         secili_veri = next((x for x in tum_hisseler if x["Hisse"] == secili), None)
         if secili_veri:
             simge = "$" if pazar == "ABD" else "₺"
-            rsi_durum = "Aşırı Alım" if secili_veri["RSI"] >= 70 else ("Aşırı Satım" if secili_veri["RSI"] <= 30 else "Nötr")
+            rsi_val = secili_veri["RSI"]
+            rsi_durum = "Aşırı Alım" if rsi_val >= 70 else ("Aşırı Satım" if rsi_val <= 30 else "Normal")
             ekstra = f" | Tavan: {secili_veri['Tavan']} / Taban: {secili_veri['Taban']}" if pazar == "BIST" else (f" (~{secili_veri['Anlik']*kur:.2f} ₺)" if kur else "")
             st.caption(
                 f"**{secili}** • Anlık: **{simge}{secili_veri['Anlik']:.2f}** ({secili_veri['Degisim']:+.2f}%) | "
-                f"**RSI(14): {secili_veri['RSI']}** ({rsi_durum}) | **MA20:** {simge}{secili_veri['MA20']:.2f} | **MA50:** {simge}{secili_veri['MA50']:.2f}{ekstra}"
+                f"**RSI(14):** {rsi_val} ({rsi_durum}) | **MA20:** {simge}{secili_veri['MA20']:.2f} | **MA50:** {simge}{secili_veri['MA50']:.2f}{ekstra}"
             )
             grafik_df = pd.DataFrame({
                 "Fiyat": secili_veri["Seri"],
-                "MA20": secili_veri["MASeri"]
+                "MA20": secili_veri["MA20_Seri"]
             })
-            st.line_chart(grafik_df, height=220)
+            st.line_chart(grafik_df, height=230)
 
-    ozel_kayitlar = [x for x in tum_hisseler if x["Hisse"] in ozel_set]
+    ozel_set = set(st.session_state[ozel_anahtar])
+    ozel_hisseler = [x for x in tum_hisseler if x["Hisse"] in ozel_set]
 
-    tab_etiketleri = {
-        "yukselenler": f"🟢 Yükselenler ({len(yukselenler)})",
-        "dusenler": f"🔴 Düşenler ({len(dusenler)})",
-        "ozel": f"⭐ Özel Liste ({len(ozel_kayitlar)})"
+    sekme_etiketleri = {
+        "Yükselenler": f"🟢 Yükselenler ({len(yukselenler)})",
+        "Düşenler": f"🔴 Düşenler ({len(dusenler)})",
+        "Özel Liste": f"⭐ Özel Liste ({len(ozel_hisseler)})"
     }
-    etiket_listesi = list(tab_etiketleri.values())
-    ters_harita = {v: k for k, v in tab_etiketleri.items()}
 
-    secili_sekme_etiket = st.segmented_control(
-        "Liste Seçimi",
-        etiket_listesi,
-        default=tab_etiketleri[st.session_state.aktif_sekme],
+    secili_sekme = st.radio(
+        "Görünüm",
+        options=["Yükselenler", "Düşenler", "Özel Liste"],
+        index=["Yükselenler", "Düşenler", "Özel Liste"].index(st.session_state.aktif_sekme),
+        format_func=lambda k: sekme_etiketleri[k],
+        horizontal=True,
         label_visibility="collapsed"
     )
-    if secili_sekme_etiket:
-        st.session_state.aktif_sekme = ters_harita[secili_sekme_etiket]
+    if secili_sekme != st.session_state.aktif_sekme:
+        st.session_state.aktif_sekme = secili_sekme
 
-    aktif_sekme = st.session_state.aktif_sekme
-    gosterilecek_sutunlar = ["⭐", "Hisse", "Anlik", "Degisim", "RSI", "MA20", "Onceki", "Yuksek", "Dusuk", "Hacim", "Yon"]
-
-    def etkilesimli_tablo_ciz(kayit_listesi, tablo_anahtari):
-        if not kayit_listesi:
-            st.write("Bu listede hisse bulunamadı.")
-            return
-        df = pd.DataFrame(kayit_listesi)
-        df.insert(0, "⭐", df["Hisse"].isin(ozel_set))
-        df_goster = df[gosterilecek_sutunlar]
-
-        duzenlenen = st.data_editor(
-            df_goster,
-            key=tablo_anahtari,
-            use_container_width=True,
-            hide_index=True,
-            disabled=["Hisse", "Anlik", "Degisim", "RSI", "MA20", "Onceki", "Yuksek", "Dusuk", "Hacim", "Yon"],
-            column_config={
-                "⭐": st.column_config.CheckboxColumn("⭐", help="Özel listeye ekle/çıkar", width="small")
-            }
-        )
-
-        yeni_secimler = set(duzenlenen.loc[duzenlenen["⭐"] == True, "Hisse"].tolist())
-        kaldirilanlar = set(duzenlenen.loc[duzenlenen["⭐"] == False, "Hisse"].tolist())
-        guncel_ozel = (ozel_set | yeni_secimler) - kaldirilanlar
-
-        if guncel_ozel != ozel_set:
-            st.session_state[ozel_anahtar] = list(guncel_ozel)
-            st.rerun()
-
-    if aktif_sekme == "yukselenler":
-        etkilesimli_tablo_ciz(yukselenler, f"editor_yuk_{pazar}")
-    elif aktif_sekme == "dusenler":
-        etkilesimli_tablo_ciz(dusenler, f"editor_dus_{pazar}")
+    if st.session_state.aktif_sekme == "Yükselenler":
+        if yukselenler:
+            tablo_goster_ve_isaretle(yukselenler, ozel_anahtar, f"ed_yuk_{pazar}")
+        else:
+            st.write("Yükselen hisse bulunamadı.")
+    elif st.session_state.aktif_sekme == "Düşenler":
+        if dusenler:
+            tablo_goster_ve_isaretle(dusenler, ozel_anahtar, f"ed_dus_{pazar}")
+        else:
+            st.write("Düşen hisse bulunamadı.")
     else:
-        etkilesimli_tablo_ciz(ozel_kayitlar, f"editor_ozel_{pazar}")
+        if ozel_hisseler:
+            tablo_goster_ve_isaretle(ozel_hisseler, ozel_anahtar, f"ed_ozel_{pazar}")
+        else:
+            st.write("Özel listeniz boş. Tablolardaki ⭐ kutucuğuna basarak hisse ekleyebilirsiniz.")
 
 canli_panel()
