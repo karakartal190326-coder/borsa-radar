@@ -78,6 +78,32 @@ else:
     st.session_state.grafik_secili.setdefault("ABD", qp.get("grafik_ABD", "").strip().upper())
     st.session_state.grafik_secili.setdefault("BIST", qp.get("grafik_BIST", "").strip().upper())
 
+# URL üzerinden gelen çift tıklama veya yıldız tıklama aksiyonunu işle
+sec_aksiyon = qp.get("sec_hisse", "").strip().upper()
+if sec_aksiyon:
+    p_hedef = st.session_state.aktif_pazar
+    st.session_state.grafik_secili[p_hedef] = sec_aksiyon
+    try:
+        del st.query_params["sec_hisse"]
+        st.query_params[f"grafik_{p_hedef}"] = sec_aksiyon
+    except Exception:
+        pass
+
+yildiz_aksiyon = qp.get("toggle_yildiz", "").strip().upper()
+if yildiz_aksiyon:
+    p_hedef = st.session_state.aktif_pazar
+    mevcut_ozel = list(st.session_state.ozel_liste.get(p_hedef, []))
+    if yildiz_aksiyon in mevcut_ozel:
+        mevcut_ozel.remove(yildiz_aksiyon)
+    else:
+        mevcut_ozel.append(yildiz_aksiyon)
+    st.session_state.ozel_liste[p_hedef] = mevcut_ozel
+    try:
+        del st.query_params["toggle_yildiz"]
+        st.query_params[f"ozel_{p_hedef}"] = ",".join(mevcut_ozel)
+    except Exception:
+        pass
+
 if "alarm_esigi" not in st.session_state:
     st.session_state.alarm_esigi = 4.0
 if "ses_aktif" not in st.session_state:
@@ -149,12 +175,6 @@ def tema_css_uygula(tema):
             [data-testid="stExpander"] summary, [data-testid="stExpander"] summary span, [data-testid="stExpander"] summary p {
                 color: #f1f5f9 !important;
             }
-            [data-testid="stDataFrame"], [data-testid="stDataEditor"] {
-                filter: invert(0.91) hue-rotate(180deg) contrast(1.05) !important;
-                border-radius: 8px !important;
-                overflow: hidden !important;
-                border: 1px solid #475569 !important;
-            }
             .durum-kutu {
                 background-color: #132238 !important;
                 color: #e0f2fe !important;
@@ -165,6 +185,50 @@ def tema_css_uygula(tema):
                 font-weight: 500 !important;
                 margin-top: 4px !important;
             }
+            .radar-tablo-kapsayici {
+                width: 100%;
+                overflow-x: auto;
+                border: 1px solid #334155;
+                border-radius: 8px;
+                background-color: #111827;
+            }
+            .radar-tablo {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 0.88rem;
+                color: #e2e8f0;
+            }
+            .radar-tablo th {
+                background-color: #1e293b;
+                color: #94a3b8;
+                text-align: left;
+                padding: 10px 10px;
+                border-bottom: 1px solid #334155;
+                white-space: nowrap;
+            }
+            .radar-tablo td {
+                padding: 8px 10px;
+                border-bottom: 1px solid #1f2937;
+                white-space: nowrap;
+                cursor: pointer;
+                user-select: none;
+            }
+            .radar-tablo tr:hover {
+                background-color: #1e293b !important;
+            }
+            .radar-tablo tr.secili-satir {
+                background-color: #172554 !important;
+                border-left: 3px solid #38bdf8;
+            }
+            .yildiz-btn {
+                text-decoration: none !important;
+                font-size: 1.15rem;
+                cursor: pointer;
+                display: inline-block;
+                padding: 0 4px;
+            }
+            .arti-renk { color: #34d399 !important; font-weight: 600; }
+            .eksi-renk { color: #f87171 !important; font-weight: 600; }
             </style>
             """,
             unsafe_allow_html=True
@@ -208,11 +272,6 @@ def tema_css_uygula(tema):
                 border: 1px solid #cbd5e1 !important;
                 border-radius: 8px !important;
             }
-            [data-testid="stDataFrame"], [data-testid="stDataEditor"] {
-                filter: none !important;
-                border-radius: 8px !important;
-                border: 1px solid #cbd5e1 !important;
-            }
             .durum-kutu {
                 background-color: #e0f2fe !important;
                 color: #0c4a6e !important;
@@ -223,6 +282,50 @@ def tema_css_uygula(tema):
                 font-weight: 500 !important;
                 margin-top: 4px !important;
             }
+            .radar-tablo-kapsayici {
+                width: 100%;
+                overflow-x: auto;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                background-color: #ffffff;
+            }
+            .radar-tablo {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 0.88rem;
+                color: #0f172a;
+            }
+            .radar-tablo th {
+                background-color: #f1f5f9;
+                color: #475569;
+                text-align: left;
+                padding: 10px 10px;
+                border-bottom: 1px solid #cbd5e1;
+                white-space: nowrap;
+            }
+            .radar-tablo td {
+                padding: 8px 10px;
+                border-bottom: 1px solid #e2e8f0;
+                white-space: nowrap;
+                cursor: pointer;
+                user-select: none;
+            }
+            .radar-tablo tr:hover {
+                background-color: #f1f5f9 !important;
+            }
+            .radar-tablo tr.secili-satir {
+                background-color: #e0f2fe !important;
+                border-left: 3px solid #0284c7;
+            }
+            .yildiz-btn {
+                text-decoration: none !important;
+                font-size: 1.15rem;
+                cursor: pointer;
+                display: inline-block;
+                padding: 0 4px;
+            }
+            .arti-renk { color: #059669 !important; font-weight: 600; }
+            .eksi-renk { color: #dc2626 !important; font-weight: 600; }
             </style>
             """,
             unsafe_allow_html=True
@@ -246,69 +349,6 @@ def tarayici_sesi_cal():
                 osc.stop(ctx.currentTime + delay + 0.18);
             });
         } catch(e) {}
-        </script>
-        """,
-        height=0,
-        width=0
-    )
-
-def tablo_cift_tiklama_dinleyici():
-    components.html(
-        """
-        <script>
-        (function() {
-            const doc = window.parent.document;
-            if (doc._borsaDblClickBound) return;
-            doc._borsaDblClickBound = true;
-
-            doc.addEventListener('dblclick', function(e) {
-                const editor = e.target.closest('[data-testid="stDataEditor"]');
-                if (!editor) return;
-
-                let secilenKod = "";
-                const sel = window.parent.getSelection();
-                if (sel && sel.toString().trim()) {
-                    const m = sel.toString().trim().toUpperCase().match(/^[A-Z]{2,8}$/);
-                    if (m) secilenKod = m[0];
-                }
-
-                if (!secilenKod) {
-                    const ariaTexts = editor.querySelectorAll('[aria-label], td, [role="gridcell"]');
-                    const rect = editor.getBoundingClientRect();
-                    const clickY = e.clientY;
-                    let enYakinMesafe = 9999;
-                    ariaTexts.forEach(el => {
-                        const r = el.getBoundingClientRect();
-                        if (r.height > 0 && Math.abs((r.top + r.height/2) - clickY) < enYakinMesafe) {
-                            const txt = (el.innerText || el.getAttribute('aria-label') || '').trim().toUpperCase();
-                            const tokens = txt.split(/[\s,;:|]+/);
-                            for (const t of tokens) {
-                                if (/^[A-Z]{2,7}$/.test(t) && !["ANLIK","HISSE","ONCEKI","YUKSEK","DUSUK","HACIM","YON","YUKARI","ASAGI","YATAY","NORMAL","TAVAN","TABAN"].includes(t)) {
-                                    enYakinMesafe = Math.abs((r.top + r.height/2) - clickY);
-                                    secilenKod = t;
-                                    break;
-                                }
-                            }
-                        }
-                    });
-                }
-
-                if (secilenKod) {
-                    const inputs = doc.querySelectorAll('input[type="text"]');
-                    for (const inp of inputs) {
-                        if (inp.placeholder && inp.placeholder.includes('Grafik için hisse kodu')) {
-                            const nativeSetter = Object.getOwnPropertyDescriptor(window.parent.HTMLInputElement.prototype, 'value').set;
-                            nativeSetter.call(inp, secilenKod);
-                            inp.dispatchEvent(new Event('input', { bubbles: true }));
-                            inp.dispatchEvent(new Event('change', { bubbles: true }));
-                            const enterEv = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true });
-                            inp.dispatchEvent(enterEv);
-                            break;
-                        }
-                    }
-                }
-            }, true);
-        })();
         </script>
         """,
         height=0,
@@ -613,6 +653,69 @@ def grafik_ciz_vegalite(seri, ma_seri, tema):
     }
     st.vega_lite_chart(spec, use_container_width=True)
 
+def html_tablo_render(kayit_listesi, pazar, aktif_kod):
+    if not kayit_listesi:
+        st.write("Bu listede hisse bulunamadı.")
+        return
+
+    ozel_kume = set(st.session_state.ozel_liste.get(pazar, []))
+    tema_val = st.session_state.tema
+    sekme_val = st.session_state.aktif_sekme
+    ozel_abd = ",".join(st.session_state.ozel_liste.get("ABD", []))
+    ozel_bist = ",".join(st.session_state.ozel_liste.get("BIST", []))
+    g_abd = st.session_state.grafik_secili.get("ABD", "")
+    g_bist = st.session_state.grafik_secili.get("BIST", "")
+
+    satirlar_html = []
+    for item in kayit_listesi:
+        h = item["Hisse"]
+        yildizli = h in ozel_kume
+        yildiz_ikon = "⭐" if yildizli else "☆"
+        deg = item["Degisim"]
+        deg_sinif = "arti-renk" if deg >= 0 else "eksi-renk"
+        satir_sinif = "secili-satir" if h == aktif_kod else ""
+
+        yildiz_href = (
+            f"?tema={tema_val}&pazar={pazar}&sekme={sekme_val}"
+            f"&ozel_ABD={ozel_abd}&ozel_BIST={ozel_bist}"
+            f"&grafik_ABD={g_abd}&grafik_BIST={g_bist}&toggle_yildiz={h}"
+        )
+        satir_href = (
+            f"?tema={tema_val}&pazar={pazar}&sekme={sekme_val}"
+            f"&ozel_ABD={ozel_abd}&ozel_BIST={ozel_bist}"
+            f"&grafik_ABD={h if pazar == 'ABD' else g_abd}"
+            f"&grafik_BIST={h if pazar == 'BIST' else g_bist}&sec_hisse={h}"
+        )
+
+        satirlar_html.append(
+            f'<tr class="{satir_sinif}" ondblclick="window.location.href=\'{satir_href}\'" title="Grafiği açmak için çift tıklayın">'
+            f'<td><a class="yildiz-btn" href="{yildiz_href}" target="_self" title="Özel listeye ekle/çıkar">{yildiz_ikon}</a></td>'
+            f'<td><strong>{saxutils.escape(h)}</strong></td>'
+            f'<td>{item["Anlik"]:.2f}</td>'
+            f'<td class="{deg_sinif}">{deg:+.2f}%</td>'
+            f'<td>{item["RSI"]:.1f}</td>'
+            f'<td>{item["MA20"]:.2f}</td>'
+            f'<td>{item["Onceki"]:.2f}</td>'
+            f'<td>{item["Yuksek"]:.2f}</td>'
+            f'<td>{item["Dusuk"]:.2f}</td>'
+            f'<td>{item["Hacim"]:,}</td>'
+            f'<td>{saxutils.escape(item["Yon"])}</td>'
+            f'</tr>'
+        )
+
+    tablo_html = (
+        '<div class="radar-tablo-kapsayici">'
+        '<table class="radar-tablo">'
+        '<thead><tr>'
+        '<th>⭐</th><th>Hisse</th><th>Anlık</th><th>Değişim %</th>'
+        '<th>RSI(14)</th><th>MA20</th><th>Önceki</th><th>Yüksek</th>'
+        '<th>Düşük</th><th>Hacim</th><th>Durum / Yön</th>'
+        '</tr></thead>'
+        f'<tbody>{"".join(satirlar_html)}</tbody>'
+        '</table></div>'
+    )
+    st.markdown(tablo_html, unsafe_allow_html=True)
+
 # --- ÜST BAŞLIK, TEMA & EXCEL ---
 col_baslik, col_tema, col_excel = st.columns([2.2, 1.3, 1.1])
 with col_baslik:
@@ -648,7 +751,6 @@ with col_excel:
         )
 
 tema_css_uygula(st.session_state.tema)
-tablo_cift_tiklama_dinleyici()
 
 # --- KONTROL PANELİ ---
 col_p1, col_p2, col_p3 = st.columns([1.1, 1.3, 1.6])
@@ -697,50 +799,6 @@ with st.expander("➕ Hisse Ekle / Çıkar & ⭐ Özel Liste Yönetimi"):
 
     st.caption(f"Mevcut Özel Liste ({pazar_secim}): " + (", ".join(st.session_state.ozel_liste.get(pazar_secim, [])) or "Henüz hisse işaretlenmedi"))
 
-def tablo_goster_ve_isaretle(kayit_listesi, pazar, tablo_key):
-    if not kayit_listesi:
-        st.write("Bu listede hisse bulunamadı.")
-        return
-
-    ozel_kume = set(st.session_state.ozel_liste.get(pazar, []))
-    df = pd.DataFrame(kayit_listesi).copy()
-    df["⭐"] = df["Hisse"].apply(lambda h: h in ozel_kume)
-
-    sutunlar = ["⭐", "Hisse", "Anlik", "Degisim", "RSI", "MA20", "Onceki", "Yuksek", "Dusuk", "Hacim", "Yon"]
-    df_goster = df[sutunlar]
-
-    duzenlenen = st.data_editor(
-        df_goster,
-        key=tablo_key,
-        use_container_width=True,
-        hide_index=True,
-        disabled=["Hisse", "Anlik", "Degisim", "RSI", "MA20", "Onceki", "Yuksek", "Dusuk", "Hacim", "Yon"],
-        column_config={
-            "⭐": st.column_config.CheckboxColumn("⭐", help="Özel listeye ekle/çıkar", width="small"),
-            "Degisim": st.column_config.NumberColumn("Değişim %", format="%.2f%%"),
-            "RSI": st.column_config.NumberColumn("RSI(14)", format="%.1f"),
-            "MA20": st.column_config.NumberColumn("MA20", format="%.2f"),
-        }
-    )
-
-    secili_olanlar = set(duzenlenen[duzenlenen["⭐"] == True]["Hisse"].tolist())
-    tablodaki_tum_hisseler = set(duzenlenen["Hisse"].tolist())
-
-    degisti = False
-    mevcut_ozel = list(st.session_state.ozel_liste.get(pazar, []))
-    for h in tablodaki_tum_hisseler:
-        if h in secili_olanlar and h not in mevcut_ozel:
-            mevcut_ozel.append(h)
-            degisti = True
-        elif h not in secili_olanlar and h in mevcut_ozel:
-            mevcut_ozel.remove(h)
-            degisti = True
-
-    if degisti:
-        st.session_state.ozel_liste[pazar] = mevcut_ozel
-        duruma_gore_url_guncelle()
-        st.rerun()
-
 # --- CANLI AKIŞ BÖLÜMÜ ---
 run_every = 20 if otomatik_yenile else None
 
@@ -773,6 +831,7 @@ def canli_panel():
             tarayici_sesi_cal()
 
     tum_hisseler = yukselenler + dusenler
+    aktif_kod = ""
     if tum_hisseler:
         secenekler = [x["Hisse"] for x in tum_hisseler]
         kayitli_hisse = st.session_state.grafik_secili.get(pazar, "")
@@ -785,7 +844,7 @@ def canli_panel():
             grafik_arama = st.text_input(
                 "Grafik Hisse Kodu",
                 value="",
-                placeholder="Grafik için hisse kodu yazın (Örn: NVDA)...",
+                placeholder="Hisse kodu yazın (Örn: NVDA)...",
                 label_visibility="collapsed",
                 key=f"grafik_arama_kutu_{pazar}"
             ).strip().upper().replace(".IS", "")
@@ -812,7 +871,7 @@ def canli_panel():
     ozel_kume = set(st.session_state.ozel_liste.get(pazar, []))
     ozel_hisseler = [x for x in tum_hisseler if x["Hisse"] in ozel_kume]
 
-    st.caption("💡 Tablodaki herhangi bir hisseye **çift tıklayarak** veya yukarıdaki arama kutusuna kodunu yazarak grafiğini açabilirsiniz.")
+    st.caption("💡 Tablodaki herhangi bir hisseye **çift tıklayarak** grafiğini açabilir, **☆ / ⭐** simgesine basarak özel listenize ekleyebilirsiniz.")
 
     sekme_secenekleri = ["Yükselenler", "Düşenler", "Özel Liste"]
     sekme_etiketleri = {
@@ -839,10 +898,10 @@ def canli_panel():
         duruma_gore_url_guncelle()
 
     if st.session_state.aktif_sekme == "Yükselenler":
-        tablo_goster_ve_isaretle(yukselenler, pazar, f"tablo_yuk_{pazar}")
+        html_tablo_render(yukselenler, pazar, aktif_kod)
     elif st.session_state.aktif_sekme == "Düşenler":
-        tablo_goster_ve_isaretle(dusenler, pazar, f"tablo_dus_{pazar}")
+        html_tablo_render(dusenler, pazar, aktif_kod)
     else:
-        tablo_goster_ve_isaretle(ozel_hisseler, pazar, f"tablo_ozel_{pazar}")
+        html_tablo_render(ozel_hisseler, pazar, aktif_kod)
 
 canli_panel()
