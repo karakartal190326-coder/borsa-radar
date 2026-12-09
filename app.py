@@ -48,7 +48,7 @@ def sb_istek(method: str, endpoint: str, params: dict = None, body: dict = None)
     url = f"{SUPABASE_URL.strip().rstrip('/')}/rest/v1/{endpoint}"
     if params:
         url += "?" + urllib.parse.urlencode(params)
-    headers = {"apikey": SUPABASE_KEY.strip(), "Authorization": f"Bearer {SUPABASE_KEY.strip()}", "Content-Type": "application/json", "Prefer": "return=representation"}
+        headers = {"apikey": SUPABASE_KEY.strip(), "Content-Type": "application/json", "Prefer": "return=representation"}
     req = urllib.request.Request(url, data=(json.dumps(body).encode("utf-8") if body is not None else None), headers=headers, method=method)
     with urllib.request.urlopen(req, timeout=10) as resp:
         icerik = resp.read().decode("utf-8").strip()
