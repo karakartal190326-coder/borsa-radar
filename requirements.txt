@@ -1,2 +1,5 @@
-git add . && git commit -m "uyelik" && git push
+streamlit
+pandas
+yfinance
+
 
