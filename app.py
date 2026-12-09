@@ -45,26 +45,15 @@ SUPABASE_URL = st.secrets.get("SUPABASE_URL", os.environ.get("SUPABASE_URL", "")
 SUPABASE_KEY = st.secrets.get("SUPABASE_KEY", os.environ.get("SUPABASE_KEY", ""))
 
 def sb_istek(method: str, endpoint: str, params: dict = None, body: dict = None):
-    if not SUPABASE_URL or not SUPABASE_KEY:
-        raise RuntimeError("SUPABASE_URL veya SUPABASE_KEY eksik.")
-    url = f"{SUPABASE_URL}/rest/v1/{endpoint}"
+    url = f"{SUPABASE_URL.strip().rstrip('/')}/rest/v1/{endpoint}"
     if params:
         url += "?" + urllib.parse.urlencode(params)
-    headers = {
-        "apikey": SUPABASE_KEY,
-        "Authorization": f"Bearer {SUPABASE_KEY}",
-        "Content-Type": "application/json",
-        "Prefer": "return=representation"
-    }
-    data_bytes = json.dumps(body).encode("utf-8") if body is not None else None
-    req = urllib.request.Request(url, data=data_bytes, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            icerik = resp.read().decode("utf-8")
-            return json.loads(icerik) if icerik else []
-    except urllib.error.HTTPError as e:
-        detay = e.read().decode("utf-8", errors="ignore")
-        raise RuntimeError(f"Veritabanı Hatası ({e.code}): {detay}")
+    headers = {"apikey": SUPABASE_KEY.strip(), "Authorization": f"Bearer {SUPABASE_KEY.strip()}", "Content-Type": "application/json", "Prefer": "return=representation"}
+    req = urllib.request.Request(url, data=(json.dumps(body).encode("utf-8") if body is not None else None), headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        icerik = resp.read().decode("utf-8").strip()
+        return json.loads(icerik) if icerik else []
+
 
 def sifre_hashle(sifre: str, salt: str = None) -> str:
     if salt is None:
