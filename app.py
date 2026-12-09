@@ -1,3 +1,4 @@
+cat << 'EOF' > app.py
 import io
 import os
 import json
@@ -262,4 +263,3 @@ if not SUPABASE_URL or not SUPABASE_KEY:
     st.error("⚠️ Veritabanı bağlantı bilgileri (SUPABASE_URL ve SUPABASE_KEY) Streamlit Secrets içinde tanımlanmamış.")
     st.stop()
 
-if st.session_state.kullanici is None:
