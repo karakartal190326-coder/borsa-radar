@@ -41,7 +41,6 @@ VARSAYILAN_BIST = [
     "ENKAI", "EKGYO", "ALARK", "ARCLK", "VESTL", "PGSUS", "TAVHL", "KOZAL", "AEFES", "ULKER"
 ]
 
-# --- HARİCİ KÜTÜPHANESİZ SUPABASE REST API BAĞLANTISI ---
 SUPABASE_URL = st.secrets.get("SUPABASE_URL", os.environ.get("SUPABASE_URL", "")).rstrip("/")
 SUPABASE_KEY = st.secrets.get("SUPABASE_KEY", os.environ.get("SUPABASE_KEY", ""))
 
@@ -67,7 +66,6 @@ def sb_istek(method: str, endpoint: str, params: dict = None, body: dict = None)
         detay = e.read().decode("utf-8", errors="ignore")
         raise RuntimeError(f"Veritabanı Hatası ({e.code}): {detay}")
 
-# --- ŞİFRELEME & KULLANICI İŞLEMLERİ ---
 def sifre_hashle(sifre: str, salt: str = None) -> str:
     if salt is None:
         salt = secrets.token_hex(16)
@@ -146,99 +144,122 @@ if "kullanici" not in st.session_state:
 if "uyarilan_hisseler" not in st.session_state:
     st.session_state.uyarilan_hisseler = set()
 
-# --- TEMA CSS ---
+GECE_CSS = """
+<style>
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"], section[data-testid="stSidebar"] {
+    background-color: #0b0f19 !important;
+    color: #f1f5f9 !important;
+}
+h1, h2, h3, h4, h5, h6, p, span, label, small, .stMarkdown, [data-testid="stCaptionContainer"] {
+    color: #e2e8f0 !important;
+}
+[data-testid="stMetricValue"] { color: #38bdf8 !important; }
+[data-testid="stMetricLabel"] { color: #94a3b8 !important; }
+.stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {
+    background-color: #1e293b !important;
+    color: #f8fafc !important;
+    border: 1px solid #475569 !important;
+}
+.stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover {
+    background-color: #334155 !important;
+    border-color: #38bdf8 !important;
+    color: #ffffff !important;
+}
+.stButton > button p, .stDownloadButton > button p, .stButton > button span, .stDownloadButton > button span {
+    color: #f8fafc !important;
+}
+div[data-baseweb="input"], div[data-baseweb="base-input"], input {
+    background-color: #1e293b !important;
+    color: #f8fafc !important;
+    border-color: #475569 !important;
+}
+input::placeholder { color: #94a3b8 !important; }
+[data-testid="stNumberInput"] button {
+    background-color: #1e293b !important;
+    color: #f8fafc !important;
+    border-color: #475569 !important;
+}
+[data-testid="stExpander"], [data-testid="stForm"] {
+    background-color: #131a2a !important;
+    border: 1px solid #334155 !important;
+    border-radius: 8px !important;
+}
+[data-testid="stExpander"] summary, [data-testid="stExpander"] summary span, [data-testid="stExpander"] summary p {
+    color: #f1f5f9 !important;
+}
+[data-testid="stDataFrame"], [data-testid="stDataEditor"] {
+    filter: invert(0.91) hue-rotate(180deg) contrast(1.05) !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+    border: 1px solid #475569 !important;
+}
+.durum-kutu {
+    background-color: #132238 !important;
+    color: #e0f2fe !important;
+    border: 1px solid #2563eb !important;
+    padding: 12px 14px !important;
+    border-radius: 8px !important;
+    font-size: 0.92rem !important;
+    font-weight: 500 !important;
+    margin-top: 4px !important;
+}
+</style>
+"""
+
+GUNDUZ_CSS = """
+<style>
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+}
+h1, h2, h3, h4, h5, h6, p, span, label, small, .stMarkdown, [data-testid="stCaptionContainer"] {
+    color: #0f172a !important;
+}
+[data-testid="stMetricValue"] { color: #0284c7 !important; }
+[data-testid="stMetricLabel"] { color: #475569 !important; }
+.stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+}
+.stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover {
+    background-color: #e2e8f0 !important;
+    border-color: #0284c7 !important;
+}
+.stButton > button p, .stDownloadButton > button p { color: #0f172a !important; }
+div[data-baseweb="input"], div[data-baseweb="base-input"], input {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+}
+[data-testid="stExpander"], [data-testid="stForm"] {
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+}
+[data-testid="stDataFrame"], [data-testid="stDataEditor"] {
+    filter: none !important;
+    border-radius: 8px !important;
+    border: 1px solid #cbd5e1 !important;
+}
+.durum-kutu {
+    background-color: #e0f2fe !important;
+    color: #0c4a6e !important;
+    border: 1px solid #7dd3fc !important;
+    padding: 12px 14px !important;
+    border-radius: 8px !important;
+    font-size: 0.92rem !important;
+    font-weight: 500 !important;
+    margin-top: 4px !important;
+}
+</style>
+"""
+
 def tema_css_uygula(tema):
-    if tema == "Gece":
-        st.markdown(
-            """
-            <style>
-            .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"], section[data-testid="stSidebar"] {
-                background-color: #0b0f19 !important;
-                color: #f1f5f9 !important;
-            }
-            h1, h2, h3, h4, h5, h6, p, span, label, small, .stMarkdown, [data-testid="stCaptionContainer"] {
-                color: #e2e8f0 !important;
-            }
-            [data-testid="stMetricValue"] {
-                color: #38bdf8 !important;
-            }
-            [data-testid="stMetricLabel"] {
-                color: #94a3b8 !important;
-            }
-            .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {
-                background-color: #1e293b !important;
-                color: #f8fafc !important;
-                border: 1px solid #475569 !important;
-            }
-            .stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover {
-                background-color: #334155 !important;
-                border-color: #38bdf8 !important;
-                color: #ffffff !important;
-            }
-            .stButton > button p, .stDownloadButton > button p, .stButton > button span, .stDownloadButton > button span {
-                color: #f8fafc !important;
-            }
-            div[data-baseweb="input"], div[data-baseweb="base-input"], input {
-                background-color: #1e293b !important;
-                color: #f8fafc !important;
-                border-color: #475569 !important;
-            }
-            input::placeholder {
-                color: #94a3b8 !important;
-            }
-            [data-testid="stNumberInput"] button {
-                background-color: #1e293b !important;
-                color: #f8fafc !important;
-                border-color: #475569 !important;
-            }
-            [data-testid="stExpander"], [data-testid="stForm"] {
-                background-color: #131a2a !important;
-                border: 1px solid #334155 !important;
-                border-radius: 8px !important;
-            }
-            [data-testid="stExpander"] summary, [data-testid="stExpander"] summary span, [data-testid="stExpander"] summary p {
-                color: #f1f5f9 !important;
-            }
-            [data-testid="stDataFrame"], [data-testid="stDataEditor"] {
-                filter: invert(0.91) hue-rotate(180deg) contrast(1.05) !important;
-                border-radius: 8px !important;
-                overflow: hidden !important;
-                border: 1px solid #475569 !important;
-            }
-            .durum-kutu {
-                background-color: #132238 !important;
-                color: #e0f2fe !important;
-                border: 1px solid #2563eb !important;
-                padding: 12px 14px !important;
-                border-radius: 8px !important;
-                font-size: 0.92rem !important;
-                font-weight: 500 !important;
-                margin-top: 4px !important;
-            }
-            </style>
-            """,
-            unsafe_allow_html=True
-        )
-    else:
-        st.markdown(
-            """
-            <style>
-            .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
-                background-color: #f8fafc !important;
-                color: #0f172a !important;
-            }
-            h1, h2, h3, h4, h5, h6, p, span, label, small, .stMarkdown, [data-testid="stCaptionContainer"] {
-                color: #0f172a !important;
-            }
-            [data-testid="stMetricValue"] {
-                color: #0284c7 !important;
-            }
-            [data-testid="stMetricLabel"] {
-                color: #475569 !important;
-            }
-            .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {
-                background-color: #ffffff !important;
-                color: #0f172a !important;
-                border: 1px solid #cbd5e1 !important;
-            }
-            .stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover {
+    st.markdown(GECE_CSS if tema == "Gece" else GUNDUZ_CSS, unsafe_allow_html=True)
+
+if not SUPABASE_URL or not SUPABASE_KEY:
+    st.error("⚠️ Veritabanı bağlantı bilgileri (SUPABASE_URL ve SUPABASE_KEY) Streamlit Secrets içinde tanımlanmamış.")
+    st.stop()
+
+if st.session_state.kullanici is None:
